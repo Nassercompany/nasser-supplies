@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "nasser-supplies-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "f17fba3a-1c4b-48be-a07b-cdc74c23b8a6",
       "migrations_dir": "migrations"
     }
   ],
