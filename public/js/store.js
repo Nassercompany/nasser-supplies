@@ -240,20 +240,37 @@ pages.cart = async (app) => {
     try {
       const r = await api('/api/orders', { method: 'POST', body: JSON.stringify({ idempotency_key: k.key, method, items, customer: { name: fd.name, phone: fd.phone, org: fd.org, address: fd.address, notes: fd.notes } }) });
       S.cart = {}; saveCart(); sessionStorage.removeItem('ns_idem');
-      sessionStorage.setItem('ns_last', JSON.stringify({ ...r, phone: fd.phone }));
-      go('/order/' + r.order_no);
-    } catch (err) { showErr(err.message); btn.disabled = false; btn.textContent = 'تأكيد الطلب'; if (err.status === 409) refresh(); }
-  });
-  refresh();
-};
-
-pages.order = async (app, q, no) => {
+      sessionStorage.setItem('ns_last', JSON.stringify({
+        ...r,
+        phone: fd.phone,
+        customer: { name: fd.name, phone: fd.phone, org: fd.org, address: fd.address, notes: fd.notes },
+        method,
+        lines: (quote?.lines || []).filter((line) => !linepages.order = async (app, q, no) => {
   const last = JSON.parse(sessionStorage.getItem('ns_last') || 'null');
-  const s = S.settings, wa = waLink(s.whatsapp, `مرحباً، رقم طلبي ${no}`);
+  const s = S.settings;
+  const orderMessage = last && last.order_no === no ? [
+    'مرحباً، أرسل تفاصيل طلبي الجديد:',
+    `رقم الطلب: ${no}`,
+    `الاسم: ${last.customer?.name || ''}`,
+    `رقم الهاتف: ${last.customer?.phone || last.phone || ''}`,
+    last.customer?.org ? `المنشأة: ${last.customer.org}` : '',
+    `طريقة الاستلام: ${last.method === 'pickup' ? 'استلام من الشركة' : 'توصيل'}`,
+    last.customer?.address ? `العنوان: ${last.customer.address}` : '',
+    '',
+    'تفاصيل المنتجات:',
+    ...(last.lines || []).map((line) => `- ${line.name} — ${line.qty} ${line.unit} × ${money(line.price)} = ${money(line.line_total)} ${cur()}`),
+    `إجمالي المنتجات: ${money(last.subtotal)} ${cur()}`,
+    ...(last.method === 'delivery' && Number(last.delivery_fee) ? [`التوصيل: ${money(last.delivery_fee)} ${cur()}`] : []),
+    `الإجمالي النهائي: ${money(last.total)} ${cur()}`,
+    last.customer?.notes ? `ملاحظات: ${last.customer.notes}` : ''
+  ].filter((line) => line !== '').join('\n') : `مرحباً، رقم طلبي ${no}`;
+  const wa = waLink(s.whatsapp, orderMessage);
   document.title = `تم استلام طلبك | ${s.company_name}`;
   app.innerHTML = `<div class="wrap page"><div class="panel done"><h1 style="color:var(--green)">تم استلام طلبك بنجاح</h1><div>رقم الطلب</div><div class="no">${esc(no)}</div>
   ${last && last.order_no === no ? `<p>إجمالي الطلب: <b>${money(last.total)} ${cur()}</b></p>` : ''}
-  <p style="color:var(--muted)">احتفظ برقم الطلب. سيتواصل معك فريقنا لتأكيد الطلب وموعد التسليم. يمكنك متابعة حالة الطلب في أي وقت بالرقم ورقم هاتفك.</p>
+  <p style="color:var(--muted)">تم حفظ طلبك بنجاح. اضغط على زر واتساب لإرسال تفاصيل الطلب إلى رقم المتجر المسجل في لوحة التحكم، ثم اضغط إرسال داخل واتساب.</p>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-navy" href="/track?no=${encodeURIComponent(no)}${last ? '&phone=' + encodeURIComponent(last.phone) : ''}">تتبع الطلب</a>${wa ? `<a class="btn btn-wa" href="${wa}" target="_blank" rel="noopener">إرسال تفاصيل الطلب عبر واتساب</a>` : '<span class="alert err">رقم واتساب المتجر غير مضاف في لوحة التحكم.</span>'}<a class="btn btn-line" href="/products">متابعة التسوق</a></div></div></div>`;
+};ة حالة الطلب في أي وقت بالرقم ورقم هاتفك.</p>
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-navy" href="/track?no=${encodeURIComponent(no)}${last ? '&phone=' + encodeURIComponent(last.phone) : ''}">تتبع الطلب</a>${wa ? `<a class="btn btn-wa" href="${wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a>` : ''}<a class="btn btn-line" href="/products">متابعة التسوق</a></div></div></div>`;
 };
 
