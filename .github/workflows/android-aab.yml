@@ -36,8 +36,8 @@ jobs:
           grep -q "compileSdk 36" app/build.gradle
           grep -q "minSdk 24" app/build.gradle
           grep -q "targetSdk 36" app/build.gradle
-          grep -q "versionCode 1" app/build.gradle
-          grep -q "versionName '1.0.0'" app/build.gradle
+          grep -q "versionCode 2" app/build.gradle
+          grep -q "versionName '1.0.1'" app/build.gradle
 
       - name: Decode and verify signing key
         env:
@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           UNSIGNED_AAB="android-app/app/build/outputs/bundle/release/app-release.aab"
-          SIGNED_AAB="android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-NEW-1.0.0.aab"
+          SIGNED_AAB="android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-NEW-1.0.1.aab"
           test -s "$UNSIGNED_AAB"
           jarsigner -keystore "$RUNNER_TEMP/nasser-upload.jks" \
             -storepass "$UPLOAD_KEYSTORE_PASSWORD" \
@@ -72,7 +72,7 @@ jobs:
       - name: Upload new app bundle
         uses: actions/upload-artifact@v4
         with:
-          name: NASSER-SUPPLIES-NEW-1.0.0
+          name: NASSER-SUPPLIES-NEW-1.0.1
           path: android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-NEW-1.0.0.aab
           if-no-files-found: error
           retention-days: 14
