@@ -1,4 +1,4 @@
-package com.nassersupplies.app;
+package com.nassersupplies.store;
 
 import android.app.Activity;
 import android.content.Intent;
