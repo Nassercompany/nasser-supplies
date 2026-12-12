@@ -270,10 +270,7 @@ pages.cart = async (app) => {
   ${last && last.order_no === no ? `<p>إجمالي الطلب: <b>${money(last.total)} ${cur()}</b></p>` : ''}
   <p style="color:var(--muted)">تم حفظ طلبك بنجاح. اضغط على زر واتساب لإرسال تفاصيل الطلب إلى رقم المتجر المسجل في لوحة التحكم، ثم اضغط إرسال داخل واتساب.</p>
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-navy" href="/track?no=${encodeURIComponent(no)}${last ? '&phone=' + encodeURIComponent(last.phone) : ''}">تتبع الطلب</a>${wa ? `<a class="btn btn-wa" href="${wa}" target="_blank" rel="noopener">إرسال تفاصيل الطلب عبر واتساب</a>` : '<span class="alert err">رقم واتساب المتجر غير مضاف في لوحة التحكم.</span>'}<a class="btn btn-line" href="/products">متابعة التسوق</a></div></div></div>`;
-};ة حالة الطلب في أي وقت بالرقم ورقم هاتفك.</p>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-navy" href="/track?no=${encodeURIComponent(no)}${last ? '&phone=' + encodeURIComponent(last.phone) : ''}">تتبع الطلب</a>${wa ? `<a class="btn btn-wa" href="${wa}" target="_blank" rel="noopener">تواصل عبر واتساب</a>` : ''}<a class="btn btn-line" href="/products">متابعة التسوق</a></div></div></div>`;
 };
-
 const STATUS = { new: 'جديد', review: 'قيد المراجعة', preparing: 'قيد التجهيز', delivering: 'جاري التوصيل', completed: 'مكتمل', cancelled: 'ملغي' };
 pages.track = async (app, q) => {
   document.title = `تتبع الطلب | ${S.settings.company_name}`;
