@@ -1,34 +1,81 @@
-name: Build NASSER SUPPLIES Android AAB
+name: Build and Sign NASSER SUPPLIES Android AAB
+
 on:
   push:
     paths:
       - 'android-app/**'
       - '.github/workflows/android-aab.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Check release configuration
+        working-directory: android-app
+        run: |
+          grep -q "minSdk 24" app/build.gradle
+          grep -q "targetSdk 35" app/build.gradle
+          grep -q "versionCode 2" app/build.gradle
+          grep -q "versionName '1.0.1'" app/build.gradle
+          grep -q "applicationId 'com.nassersupplies.app'" app/build.gradle
+
+      - name: Decode and verify upload keystore
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$UPLOAD_KEYSTORE_BASE64"
+          test -n "$UPLOAD_KEYSTORE_PASSWORD"
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nasser-upload.jks"
+          keytool -list -keystore "$RUNNER_TEMP/nasser-upload.jks" -storepass "$UPLOAD_KEYSTORE_PASSWORD" -alias nasser_upload_v2 >/dev/null
+          ACTUAL_SHA256="$(keytool -exportcert -alias nasser_upload_v2 -keystore "$RUNNER_TEMP/nasser-upload.jks" -storepass "$UPLOAD_KEYSTORE_PASSWORD" | sha256sum | awk '{print toupper($1)}')"
+          EXPECTED_SHA256="18277D158F9FF0B525F01217703F14A195B9A5895132352CBE4F8308F0AC7DD1"
+          echo "Upload certificate SHA-256: $ACTUAL_SHA256"
+          test "$ACTUAL_SHA256" = "$EXPECTED_SHA256"
+
       - name: Build Android App Bundle
         working-directory: android-app
         run: gradle :app:bundleRelease --no-daemon
-      - name: Upload AAB
+
+      - name: Sign AAB with new upload key
+        env:
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          UNSIGNED_AAB="android-app/app/build/outputs/bundle/release/app-release.aab"
+          SIGNED_AAB="android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-1.0.1-signed.aab"
+          test -s "$UNSIGNED_AAB"
+          jarsigner -keystore "$RUNNER_TEMP/nasser-upload.jks" \
+            -storepass "$UPLOAD_KEYSTORE_PASSWORD" \
+            -keypass "$UPLOAD_KEYSTORE_PASSWORD" \
+            -signedjar "$SIGNED_AAB" "$UNSIGNED_AAB" nasser_upload_v2
+          jarsigner -verify -verbose -certs "$SIGNED_AAB" >/dev/null
+          test -s "$SIGNED_AAB"
+          echo "Signed AAB created and signature verified."
+
+      - name: Upload signed AAB
         uses: actions/upload-artifact@v4
         with:
-          name: nasser-supplies-release-aab-unsigned
-          path: android-app/app/build/outputs/bundle/release/*.aab
+          name: NASSER-SUPPLIES-1.0.1-signed-aab
+          path: android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-1.0.1-signed.aab
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
