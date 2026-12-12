@@ -245,7 +245,19 @@ pages.cart = async (app) => {
         phone: fd.phone,
         customer: { name: fd.name, phone: fd.phone, org: fd.org, address: fd.address, notes: fd.notes },
         method,
-        lines: (quote?.lines || []).filter((line) => !linepages.order = async (app, q, no) => {
+        lines: (quote?.lines || []).filter((line) => !line.removed).map((line) => ({
+          name: line.name, qty: line.qty, unit: line.unit, price: line.price, line_total: line.line_total
+        })),
+        subtotal: quote?.subtotal ?? r.total,
+        delivery_fee: quote?.delivery_fee ?? 0
+      }));
+      go('/order/' + r.order_no);
+    } catch (err) { showErr(err.message); btn.disabled = false; btn.textContent = 'تأكيد الطلب'; if (err.status === 409) refresh(); }
+  });
+  refresh();
+};
+
+pages.order = async (app, q, no) => {
   const last = JSON.parse(sessionStorage.getItem('ns_last') || 'null');
   const s = S.settings;
   const orderMessage = last && last.order_no === no ? [
@@ -271,6 +283,7 @@ pages.cart = async (app) => {
   <p style="color:var(--muted)">تم حفظ طلبك بنجاح. اضغط على زر واتساب لإرسال تفاصيل الطلب إلى رقم المتجر المسجل في لوحة التحكم، ثم اضغط إرسال داخل واتساب.</p>
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-navy" href="/track?no=${encodeURIComponent(no)}${last ? '&phone=' + encodeURIComponent(last.phone) : ''}">تتبع الطلب</a>${wa ? `<a class="btn btn-wa" href="${wa}" target="_blank" rel="noopener">إرسال تفاصيل الطلب عبر واتساب</a>` : '<span class="alert err">رقم واتساب المتجر غير مضاف في لوحة التحكم.</span>'}<a class="btn btn-line" href="/products">متابعة التسوق</a></div></div></div>`;
 };
+
 const STATUS = { new: 'جديد', review: 'قيد المراجعة', preparing: 'قيد التجهيز', delivering: 'جاري التوصيل', completed: 'مكتمل', cancelled: 'ملغي' };
 pages.track = async (app, q) => {
   document.title = `تتبع الطلب | ${S.settings.company_name}`;
