@@ -15,7 +15,8 @@ export default {
     try {
       let res;
       let m;
-      if ((m = url.pathname.match(/^\/img\/(\d+)(\/t)?$/)) && request.method === 'GET') res = await serveImage(request, env, Number(m[1]), !!m[2]);
+      if (url.pathname === '/privacy' || url.pathname === '/privacy/') res = await env.ASSETS.fetch(new Request(new URL('/privacy.html', url.origin), request));
+      else if ((m = url.pathname.match(/^\/img\/(\d+)(\/t)?$/)) && request.method === 'GET') res = await serveImage(request, env, Number(m[1]), !!m[2]);
       else if (url.pathname.startsWith('/api/admin/')) res = await adminApi(request, env, url);
       else if (url.pathname.startsWith('/api/')) res = await publicApi(request, env, url);
       else res = await env.ASSETS.fetch(request);
