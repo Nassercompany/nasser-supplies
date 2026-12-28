@@ -30,14 +30,14 @@ jobs:
           grep -q "compileSdk 36" app/build.gradle
           grep -q "minSdk 24" app/build.gradle
           grep -q "targetSdk 36" app/build.gradle
-          grep -q "versionCode 3" app/build.gradle
-          grep -q "versionName '1.0.2'" app/build.gradle
+          grep -q "versionCode 4" app/build.gradle
+          grep -q "versionName '1.0.3'" app/build.gradle
           grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml
-          test -s app/src/main/res/mipmap-mdpi/ic_launcher.png
-          test -s app/src/main/res/mipmap-hdpi/ic_launcher.png
-          test -s app/src/main/res/mipmap-xhdpi/ic_launcher.png
-          test -s app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-          test -s app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' app/src/main/AndroidManifest.xml
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            test -s "app/src/main/res/mipmap-$density/ic_launcher.png"
+            test -s "app/src/main/res/mipmap-$density/ic_launcher_round.png"
+          done
       - name: Decode and verify signing key
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           UNSIGNED_AAB="android-app/app/build/outputs/bundle/release/app-release.aab"
-          SIGNED_AAB="android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-NEW-1.0.2.aab"
+          SIGNED_AAB="android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-NEW-1.0.3.aab"
           test -s "$UNSIGNED_AAB"
           jarsigner -keystore "$RUNNER_TEMP/nasser-upload.jks" -storepass "$UPLOAD_KEYSTORE_PASSWORD" -keypass "$UPLOAD_KEYSTORE_PASSWORD" -signedjar "$SIGNED_AAB" "$UNSIGNED_AAB" nasser_upload_v2
           jarsigner -verify "$SIGNED_AAB" >/dev/null
@@ -65,7 +65,7 @@ jobs:
       - name: Upload new app bundle
         uses: actions/upload-artifact@v4
         with:
-          name: NASSER-SUPPLIES-NEW-1.0.2
-          path: android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-NEW-1.0.2.aab
+          name: NASSER-SUPPLIES-NEW-1.0.3
+          path: android-app/app/build/outputs/bundle/release/NASSER-SUPPLIES-NEW-1.0.3.aab
           if-no-files-found: error
           retention-days: 14
